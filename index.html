@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>动态图3.9 关于 y 轴的反射变换</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            color: #243041;
+            background:
+                linear-gradient(135deg, rgba(10, 44, 75, 0.96), rgba(18, 122, 132, 0.84)),
+                #0a2c4b;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        .header {
+            text-align: center;
+            padding: 22px 18px 20px;
+            background: rgba(5, 24, 45, 0.68);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+        }
+
+        .header h1 {
+            font-size: 2.3rem;
+            line-height: 1.25;
+            margin-bottom: 8px;
+            color: #ffffff;
+            font-weight: 800;
+        }
+
+        .header p {
+            color: #d8edf1;
+            font-size: 1.08rem;
+            line-height: 1.55;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 320px minmax(560px, 1fr) 330px;
+            gap: 20px;
+            flex: 1;
+        }
+
+        .panel,
+        .visualization {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.65);
+            border-radius: 12px;
+            box-shadow: 0 14px 36px rgba(9, 22, 36, 0.2);
+        }
+
+        .panel {
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            min-width: 0;
+        }
+
+        .section {
+            background: #f4f7fb;
+            border-left: 4px solid #147a84;
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .section h2 {
+            font-size: 1.22rem;
+            color: #0d5462;
+            margin-bottom: 14px;
+        }
+
+        .visualization {
+            min-height: 650px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        .stage {
+            flex: 1;
+            min-height: 540px;
+            background: #ffffff;
+            border-radius: 10px;
+            border: 1px solid #d8e2ed;
+            overflow: hidden;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .caption {
+            text-align: center;
+            font-size: 1rem;
+            color: #355163;
+            line-height: 1.55;
+        }
+
+        .control-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .slider-row {
+            display: grid;
+            grid-template-columns: 56px 1fr 64px;
+            align-items: center;
+            gap: 10px;
+            color: #33495c;
+            font-weight: 700;
+        }
+
+        .slider-row output {
+            text-align: right;
+            color: #0d5462;
+            font-variant-numeric: tabular-nums;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            appearance: none;
+            background: linear-gradient(90deg, #147a84, #f0b44c);
+            border-radius: 999px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 4px solid #147a84;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(20, 122, 132, 0.35);
+        }
+
+        .button-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            min-height: 42px;
+            border: none;
+            border-radius: 8px;
+            background: #0d5462;
+            color: #ffffff;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            background: #147a84;
+            box-shadow: 0 8px 18px rgba(20, 122, 132, 0.24);
+            transform: translateY(-1px);
+        }
+
+        button.secondary {
+            background: #596c7b;
+        }
+
+        button.secondary:hover {
+            background: #465968;
+        }
+
+        .formula {
+            font-family: "Cambria Math", "Times New Roman", serif;
+            color: #1b2a38;
+            font-size: 1.08rem;
+            line-height: 1.8;
+        }
+
+        .matrix-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 8px 0;
+        }
+
+        .matrix-block {
+            display: inline-grid;
+            grid-template-columns: repeat(2, minmax(48px, 1fr));
+            gap: 8px 14px;
+            padding: 8px 18px;
+            position: relative;
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-size: 1.12rem;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .matrix-block::before,
+        .matrix-block::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 10px;
+            height: 100%;
+            border-top: 2px solid #263747;
+            border-bottom: 2px solid #263747;
+        }
+
+        .matrix-block::before {
+            left: 0;
+            border-left: 2px solid #263747;
+        }
+
+        .matrix-block::after {
+            right: 0;
+            border-right: 2px solid #263747;
+        }
+
+        .status {
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: #e8f4f5;
+            color: #0d5462;
+            line-height: 1.55;
+            font-weight: 700;
+        }
+
+        .legend {
+            display: grid;
+            gap: 10px;
+            color: #425569;
+            font-size: 0.98rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .swatch {
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+            flex: 0 0 auto;
+            border: 1px solid rgba(0, 0, 0, 0.12);
+        }
+
+        .swatch.original { background: rgba(83, 100, 119, 0.14); border-style: dashed; }
+        .swatch.moving { background: #127f98; }
+        .swatch.axis { background: #f0b44c; }
+
+        .footer {
+            text-align: center;
+            padding: 15px;
+            color: rgba(255, 255, 255, 0.82);
+            background: rgba(5, 24, 45, 0.56);
+            font-size: 0.94rem;
+        }
+
+        .grid-line {
+            stroke: #e5edf4;
+            stroke-width: 1;
+        }
+
+        .axis {
+            stroke: #273949;
+            stroke-width: 2.2;
+            marker-end: url(#axis-arrow);
+        }
+
+        .mirror-axis {
+            stroke: #f0a938;
+            stroke-width: 3.2;
+            stroke-dasharray: 9 7;
+        }
+
+        .reference-box {
+            fill: rgba(83, 100, 119, 0.05);
+            stroke: #536477;
+            stroke-width: 2.1;
+            stroke-dasharray: 7 7;
+        }
+
+        .ocean-frame {
+            fill: none;
+            stroke: #0d5462;
+            stroke-width: 2.6;
+        }
+
+        .arrow-curve {
+            fill: none;
+            stroke: #0d5462;
+            stroke-width: 3;
+            marker-end: url(#map-arrow);
+        }
+
+        .axis-label,
+        .space-label,
+        .map-label,
+        .point-label {
+            fill: #243041;
+            font-weight: 800;
+            paint-order: stroke;
+            stroke: #ffffff;
+            stroke-width: 4px;
+            stroke-linejoin: round;
+        }
+
+        .axis-label {
+            font-size: 15px;
+        }
+
+        .space-label,
+        .map-label {
+            font-size: 18px;
+        }
+
+        .point-label {
+            font-size: 14px;
+        }
+
+        .map-label {
+            font-family: "Cambria Math", "Times New Roman", serif;
+            font-style: italic;
+        }
+
+        @media (max-width: 1120px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .panel {
+                order: 2;
+            }
+
+            .visualization {
+                order: 1;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 14px;
+                gap: 14px;
+            }
+
+            .header h1 {
+                font-size: 1.55rem;
+            }
+
+            .header p,
+            .caption {
+                font-size: 0.94rem;
+            }
+
+            .panel {
+                padding: 16px;
+            }
+
+            .visualization {
+                min-height: 500px;
+            }
+
+            .stage {
+                min-height: 430px;
+            }
+
+            .button-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>动态图3.9 关于 y 轴的反射变换</h1>
+        <p>矩阵 A 把每个点的 x 坐标变成相反数，y 坐标保持不变，因此整张海洋图像关于 y 轴翻转。</p>
+    </header>
+
+    <main class="container">
+        <aside class="panel">
+            <section class="section">
+                <h2>交互控制</h2>
+                <div class="control-grid">
+                    <div class="slider-row">
+                        <label for="flipSlider">翻转</label>
+                        <input id="flipSlider" type="range" min="0" max="100" value="100">
+                        <output id="flipValue">100%</output>
+                    </div>
+                    <div class="button-grid">
+                        <button id="playBtn" type="button">播放翻转</button>
+                        <button id="resetBtn" class="secondary" type="button">重置</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>反射矩阵</h2>
+                <div class="formula">
+                    <div class="matrix-line">
+                        <span>A =</span>
+                        <span class="matrix-block">
+                            <span>-1</span><span>0</span>
+                            <span>0</span><span>1</span>
+                        </span>
+                    </div>
+                    <p>
+                        A
+                        <span class="matrix-block">
+                            <span>x</span>
+                            <span>y</span>
+                        </span>
+                        =
+                        <span class="matrix-block">
+                            <span>-x</span>
+                            <span>y</span>
+                        </span>
+                    </p>
+                </div>
+            </section>
+        </aside>
+
+        <section class="visualization">
+            <div class="stage">
+                <svg id="scene" viewBox="0 0 920 560" role="img" aria-label="海洋图像关于 y 轴翻转的交互动画">
+                    <defs>
+                        <marker id="axis-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#273949"></path>
+                        </marker>
+                        <marker id="map-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                            <path d="M 0 0 L 10 5 L 0 10 z" fill="#0d5462"></path>
+                        </marker>
+                    </defs>
+                    <g id="leftSpace"></g>
+                    <g id="rightSpace"></g>
+                    <path class="arrow-curve" d="M 388 246 C 430 208, 490 208, 532 246"></path>
+                    <text class="map-label" x="428" y="212">b = Ax</text>
+                    <text class="space-label" x="205" y="72">原图 x</text>
+                    <text class="space-label" x="642" y="72">输出 b</text>
+                    <text class="point-label" id="phaseLabel" x="405" y="345">x → (-x, y)</text>
+                </svg>
+            </div>
+            <p class="caption">
+                左侧为原来的海洋图像，右侧为矩阵 A 作用后的图像；黄色虚线是反射轴 y 轴。
+            </p>
+        </section>
+
+        <aside class="panel">
+            <section class="section">
+                <h2>观察要点</h2>
+                <div class="status" id="statusText">
+                    翻转完成时，右侧海洋图像与左侧关于 y 轴镜像对称。
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>图例</h2>
+                <div class="legend">
+                    <div class="legend-item">
+                        <span class="swatch original"></span>
+                        <span>原图所在的参考框</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="swatch moving"></span>
+                        <span>被矩阵作用的海洋图像</span>
+                    </div>
+                    <div class="legend-item">
+                        <span class="swatch axis"></span>
+                        <span>反射轴 y 轴</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>当前变化</h2>
+                <div class="formula" id="currentFormula">
+                    A<sub>t</sub> = [[-1, 0], [0, 1]]
+                </div>
+            </section>
+        </aside>
+    </main>
+
+    <footer class="footer">反射矩阵不会改变点到 y 轴的距离，只把点移到 y 轴的另一侧。</footer>
+
+    <script>
+        const NS = "http://www.w3.org/2000/svg";
+        const leftLayer = document.getElementById("leftSpace");
+        const rightLayer = document.getElementById("rightSpace");
+        const slider = document.getElementById("flipSlider");
+        const flipValue = document.getElementById("flipValue");
+        const playBtn = document.getElementById("playBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const statusText = document.getElementById("statusText");
+        const currentFormula = document.getElementById("currentFormula");
+        const phaseLabel = document.getElementById("phaseLabel");
+
+        const state = {
+            playing: false,
+            raf: null,
+            start: 0
+        };
+
+        function el(name, attrs = {}, text = "") {
+            const node = document.createElementNS(NS, name);
+            Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+            if (text) node.textContent = text;
+            return node;
+        }
+
+        function fmt(value) {
+            return Number(value).toFixed(2).replace("-0.00", "0.00");
+        }
+
+        function drawAxes(group, cx, cy, scale, width = 2.25) {
+            for (let v = -2; v <= 2; v += 0.5) {
+                group.appendChild(el("line", {
+                    x1: cx + v * scale,
+                    y1: cy - width * scale,
+                    x2: cx + v * scale,
+                    y2: cy + width * scale,
+                    class: "grid-line"
+                }));
+                group.appendChild(el("line", {
+                    x1: cx - width * scale,
+                    y1: cy - v * scale,
+                    x2: cx + width * scale,
+                    y2: cy - v * scale,
+                    class: "grid-line"
+                }));
+            }
+            group.appendChild(el("line", {
+                x1: cx - width * scale,
+                y1: cy,
+                x2: cx + (width + 0.16) * scale,
+                y2: cy,
+                class: "axis"
+            }));
+            group.appendChild(el("line", {
+                x1: cx,
+                y1: cy + width * scale,
+                x2: cx,
+                y2: cy - (width + 0.16) * scale,
+                class: "axis"
+            }));
+            group.appendChild(el("text", { x: cx + (width + 0.22) * scale, y: cy + 18, class: "axis-label" }, "x"));
+            group.appendChild(el("text", { x: cx + 12, y: cy - (width + 0.24) * scale, class: "axis-label" }, "y"));
+            group.appendChild(el("line", {
+                x1: cx,
+                y1: cy + width * scale,
+                x2: cx,
+                y2: cy - width * scale,
+                class: "mirror-axis"
+            }));
+        }
+
+        function ocean(group, transform, opacity = 1) {
+            const g = el("g", { transform, opacity });
+            g.appendChild(el("rect", { x: "-78", y: "-78", width: "156", height: "62", fill: "#8fd0df" }));
+            g.appendChild(el("rect", { x: "-78", y: "-16", width: "156", height: "94", fill: "#127f98" }));
+            g.appendChild(el("circle", { cx: "48", cy: "-52", r: "13", fill: "#f7e6a9", opacity: "0.95" }));
+            g.appendChild(el("path", { d: "M -78 54 C -38 30, -5 72, 30 52 S 78 44, 78 44 L 78 78 L -78 78 Z", fill: "#25a18f", opacity: "0.38" }));
+            g.appendChild(el("path", { d: "M -78 68 C -42 44, -3 84, 40 61 S 78 58, 78 58 L 78 78 L -78 78 Z", fill: "#e6ae5c", opacity: "0.24" }));
+            for (let i = 0; i < 14; i++) {
+                const y = -4 + i * 6;
+                const path = `M -76 ${fmt(y)} C -48 ${fmt(y - 8)}, -28 ${fmt(y + 8)}, 0 ${fmt(y)} S 48 ${fmt(y - 8)}, 76 ${fmt(y + 2)}`;
+                g.appendChild(el("path", {
+                    d: path,
+                    fill: "none",
+                    stroke: i % 3 === 0 ? "#ffffff" : "#a1e0e5",
+                    opacity: i % 3 === 0 ? "0.64" : "0.44",
+                    "stroke-width": i % 3 === 0 ? "2.4" : "1.8",
+                    "stroke-linecap": "round"
+                }));
+            }
+            for (let i = 0; i < 10; i++) {
+                const x = -68 + i * 15;
+                const y = 5 + (i % 5) * 12;
+                g.appendChild(el("line", {
+                    x1: String(x),
+                    y1: String(y),
+                    x2: String(x + 22),
+                    y2: String(y),
+                    stroke: "#ffffff",
+                    opacity: "0.72",
+                    "stroke-width": "2",
+                    "stroke-linecap": "round"
+                }));
+            }
+            g.appendChild(el("rect", {
+                x: "-78",
+                y: "-78",
+                width: "156",
+                height: "156",
+                fill: "none",
+                stroke: "#0d5462",
+                "stroke-width": "2.4"
+            }));
+            group.appendChild(g);
+        }
+
+        function drawReferenceBox(group, cx, cy) {
+            group.appendChild(el("rect", {
+                x: cx - 78,
+                y: cy - 78,
+                width: "156",
+                height: "156",
+                class: "reference-box"
+            }));
+        }
+
+        function render() {
+            const t = Number(slider.value) / 100;
+            const sx = 1 - 2 * t;
+            flipValue.textContent = `${Math.round(t * 100)}%`;
+
+            leftLayer.replaceChildren();
+            rightLayer.replaceChildren();
+
+            drawAxes(leftLayer, 235, 298, 62);
+            drawAxes(rightLayer, 685, 298, 62);
+            drawReferenceBox(leftLayer, 235, 298);
+            drawReferenceBox(rightLayer, 685, 298);
+
+            ocean(leftLayer, "translate(235 298)");
+            ocean(rightLayer, `translate(685 298) scale(${fmt(sx)} 1)`);
+
+            leftLayer.appendChild(el("text", { x: "138", y: "430", class: "point-label" }, "原图"));
+            rightLayer.appendChild(el("text", { x: "582", y: "430", class: "point-label" }, t === 1 ? "反射后的图" : "变化中的图"));
+
+            const matrixLeft = fmt(sx);
+            currentFormula.innerHTML = `A<sub>t</sub> = [[${matrixLeft}, 0], [0, 1]]<br>t = ${Math.round(t * 100)}%`;
+            if (t < 0.5) {
+                statusText.textContent = "图像正在向 y 轴压缩：x 坐标逐渐变小，y 坐标保持不变。";
+                phaseLabel.textContent = "x 坐标逐渐靠近 0";
+            } else if (t < 1) {
+                statusText.textContent = "图像已经穿过 y 轴，继续展开到另一侧，完成镜像翻转。";
+                phaseLabel.textContent = "穿过 y 轴后展开";
+            } else {
+                statusText.textContent = "翻转完成：每个点 (x, y) 都变成 (-x, y)，图像关于 y 轴镜像对称。";
+                phaseLabel.textContent = "(x, y) → (-x, y)";
+            }
+        }
+
+        function stopPlay() {
+            state.playing = false;
+            playBtn.textContent = "播放翻转";
+            if (state.raf) {
+                cancelAnimationFrame(state.raf);
+                state.raf = null;
+            }
+        }
+
+        function animate(now) {
+            if (!state.start) state.start = now;
+            const progress = Math.min((now - state.start) / 2200, 1);
+            const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
+            slider.value = Math.round(eased * 100);
+            render();
+            if (progress < 1) {
+                state.raf = requestAnimationFrame(animate);
+            } else {
+                stopPlay();
+            }
+        }
+
+        slider.addEventListener("input", () => {
+            stopPlay();
+            render();
+        });
+
+        playBtn.addEventListener("click", () => {
+            if (state.playing) {
+                stopPlay();
+                return;
+            }
+            state.playing = true;
+            state.start = 0;
+            slider.value = 0;
+            playBtn.textContent = "暂停";
+            state.raf = requestAnimationFrame(animate);
+        });
+
+        resetBtn.addEventListener("click", () => {
+            stopPlay();
+            slider.value = 100;
+            render();
+        });
+
+        render();
+    </script>
+</body>
+</html>
